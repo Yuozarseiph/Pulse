@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse — نقشه راه ۱۱ هفته</title>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --card: #171717;
+    --card-2: #1f1f1f;
+    --border: #262626;
+    --border-2: #333;
+    --text: #f5f5f5;
+    --text-2: #a3a3a3;
+    --text-3: #737373;
+    --emerald: #34d399;
+    --sky: #38bdf8;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: 'Shabnam', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+    font-size: 14px; line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 24px 16px 80px; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(10,10,10,0.9);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    margin: -24px -16px 24px;
+  }
+  .header-inner {
+    max-width: 900px; margin: 0 auto;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+  .header-actions { margin-right: auto; display: flex; align-items: center; gap: 8px; }
+  .progress-mini {
+    font-size: 12px; color: var(--text-2);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; padding: 4px 10px;
+  }
+  .progress-mini strong { color: var(--emerald); }
+
+  button {
+    font-family: inherit; cursor: pointer;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 6px 12px;
+    font-size: 12px; transition: all .15s;
+  }
+  button:hover { background: var(--card-2); border-color: var(--border-2); }
+  button.danger:hover { background: #2a1515; border-color: #7f1d1d; color: var(--red); }
+
+  .banner {
+    background: #14202a; border: 1px solid #1e3a4d;
+    border-radius: 4px; padding: 12px 16px; margin-bottom: 24px;
+    font-size: 12px; color: #7dd3fc; line-height: 1.9;
+  }
+  .banner strong { color: #bae6fd; }
+
+  .progress-wrap {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px; margin-bottom: 24px;
+  }
+  .progress-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .progress-top .label { color: var(--text-2); font-size: 12px; }
+  .progress-top .value { font-size: 20px; font-weight: 700; color: var(--emerald); }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--emerald), var(--sky));
+    width: 0%; transition: width .3s ease; border-radius: 4px;
+  }
+
+  .phase { margin-bottom: 24px; }
+  .phase-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; margin-bottom: 8px;
+    cursor: pointer; user-select: none;
+  }
+  .phase-header:hover { border-color: var(--border-2); }
+  .phase-icon { width: 6px; height: 20px; border-radius: 2px; }
+  .phase-title { font-weight: 700; font-size: 14px; }
+  .phase-range { color: var(--text-3); font-size: 12px; }
+  .phase-count {
+    margin-right: auto; font-size: 11px; color: var(--text-2);
+    background: var(--card-2); padding: 2px 8px; border-radius: 4px;
+  }
+  .chevron { color: var(--text-3); transition: transform .2s; font-size: 12px; }
+  .phase.collapsed .chevron { transform: rotate(-90deg); }
+  .phase.collapsed .week { display: none; }
+
+  .week {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; margin-bottom: 8px; overflow: hidden;
+  }
+  .week-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; cursor: pointer; user-select: none;
+    background: var(--card-2); border-bottom: 1px solid var(--border);
+  }
+  .week-header:hover { background: #262626; }
+  .week-num {
+    font-size: 11px; font-weight: 700; color: var(--text-3);
+    background: var(--bg); padding: 2px 8px; border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+  .week-title { font-weight: 500; font-size: 13px; }
+  .week-status { margin-right: auto; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .status-todo { background: #1f1f1f; color: var(--text-3); }
+  .status-progress { background: #1a2a1f; color: var(--emerald); }
+  .status-done { background: #1a2a1f; color: var(--emerald); }
+  .week.collapsed .week-items { display: none; }
+
+  .week-items { padding: 8px 16px; }
+  .item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 6px 4px; border-radius: 4px; cursor: pointer;
+    transition: background .1s;
+  }
+  .item:hover { background: rgba(255,255,255,0.02); }
+  .item input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border: 1.5px solid var(--border-2);
+    border-radius: 4px; margin-top: 3px;
+    flex-shrink: 0; cursor: pointer; position: relative;
+    transition: all .15s; background: transparent;
+  }
+  .item input[type="checkbox"]:hover { border-color: var(--text-3); }
+  .item input[type="checkbox"]:checked { background: var(--emerald); border-color: var(--emerald); }
+  .item input[type="checkbox"]:checked::after {
+    content: '✓'; position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%); color: #0a0a0a;
+    font-size: 11px; font-weight: 900; line-height: 1;
+  }
+  .item label {
+    font-size: 13px; color: var(--text-2);
+    cursor: pointer; transition: color .15s; line-height: 1.6;
+  }
+  .item input:checked + label { color: var(--text-3); text-decoration: line-through; }
+
+  .footer-note {
+    margin-top: 32px; padding: 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; color: var(--text-2); font-size: 12px; line-height: 1.9;
+  }
+  .footer-note strong { color: var(--text); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--card-2); border: 1px solid var(--border-2);
+    color: var(--text); padding: 10px 20px;
+    border-radius: 4px; font-size: 13px; opacity: 0;
+    transition: all .3s; pointer-events: none; z-index: 100;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  @media (max-width: 640px) {
+    .header-inner { gap: 8px; }
+    .progress-mini { display: none; }
+    .container { padding: 16px 12px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Pulse — نقشه راه ۱۱ هفته</span>
+    </div>
+    <div class="header-actions">
+      <span class="progress-mini" id="progressMini">۰ / ۰</span>
+      <button onclick="expandAll()">باز کردن همه</button>
+      <button onclick="collapseAll()">بستن همه</button>
+      <button class="danger" onclick="resetAll()">ریست</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="banner">
+    <strong>استک پروژه:</strong> فرانت Vite + React + TypeScript + Tailwind v4 (RTL, Dark) — بک‌اند PHP خام + MySQL — شبیه‌ساز داده با PHP CLI.
+    داده‌ها واقعاً در MySQL ذخیره می‌شوند؛ دستگاه‌های IoT نرم‌افزاری شبیه‌سازی می‌شوند.
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span class="label">پیشرفت کلی پروژه</span>
+      <span class="value" id="progressPercent">۰٪</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- PHASE 1 -->
+  <div class="phase" data-phase="1">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <span class="phase-icon" style="background: var(--emerald)"></span>
+      <span class="phase-title">فاز ۱ — پایه و رابط کاربری</span>
+      <span class="phase-range">هفته ۱ تا ۲</span>
+      <span class="phase-count" data-phase-count="1">۰/۰</span>
+      <span class="chevron">▼</span>
+    </div>
+
+    <div class="week" data-week="1">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۱</span>
+        <span class="week-title">راه‌اندازی و اسکلت داشبورد</span>
+        <span class="week-status status-todo" data-week-status="1">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w1-1"><label for="w1-1">ساخت پروژه با Vite + React + TypeScript</label></div>
+        <div class="item"><input type="checkbox" id="w1-2"><label for="w1-2">حل تعارض TypeScript 7 / typescript-eslint</label></div>
+        <div class="item"><input type="checkbox" id="w1-3"><label for="w1-3">نصب Tailwind v4 + Lucide + Recharts + react-is</label></div>
+        <div class="item"><input type="checkbox" id="w1-4"><label for="w1-4">پیکربندی Tailwind در vite.config.ts</label></div>
+        <div class="item"><input type="checkbox" id="w1-5"><label for="w1-5">فونت Shabnam (۵ وزن) و حذف Nunito</label></div>
+        <div class="item"><input type="checkbox" id="w1-6"><label for="w1-6">dir="rtl" و lang="fa" روی html</label></div>
+        <div class="item"><input type="checkbox" id="w1-7"><label for="w1-7">تم دارک تک‌رنگ (neutral-950/900/800)</label></div>
+        <div class="item"><input type="checkbox" id="w1-8"><label for="w1-8">اسکلت Layout (سایدبار راست + تاپ‌بار + محتوا)</label></div>
+        <div class="item"><input type="checkbox" id="w1-9"><label for="w1-9">منوی ۵ آیتمی سایدبار</label></div>
+        <div class="item"><input type="checkbox" id="w1-10"><label for="w1-10">ریسپانسیو کامل (drawer موبایل)</label></div>
+        <div class="item"><input type="checkbox" id="w1-11"><label for="w1-11">۴ کارت KPI با داده ساختگی</label></div>
+        <div class="item"><input type="checkbox" id="w1-12"><label for="w1-12">گوشه‌های ۴px و فاصله‌گذاری ۸px</label></div>
+        <div class="item"><input type="checkbox" id="w1-13"><label for="w1-13">Push روی GitHub</label></div>
+        <div class="item"><input type="checkbox" id="w1-14"><label for="w1-14">Deploy روی Vercel</label></div>
+        <div class="item"><input type="checkbox" id="w1-15"><label for="w1-15">اسکرین‌شات موبایل و دسکتاپ</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="2">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۲</span>
+        <span class="week-title">داشبورد اولیه با داده ساختگی</span>
+        <span class="week-status status-todo" data-week-status="2">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w2-1"><label for="w2-1">نصب و تنظیم React Router</label></div>
+        <div class="item"><input type="checkbox" id="w2-2"><label for="w2-2">نمودار خطی Recharts با داده ساختگی</label></div>
+        <div class="item"><input type="checkbox" id="w2-3"><label for="w2-3">جدول دستگاه‌ها (نام، وضعیت، آخرین داده)</label></div>
+        <div class="item"><input type="checkbox" id="w2-4"><label for="w2-4">لیست هشدارهای اخیر (۵ مورد آخر)</label></div>
+        <div class="item"><input type="checkbox" id="w2-5"><label for="w2-5">کامپوننت‌های مشترک (Card, Badge, StatusDot)</label></div>
+        <div class="item"><input type="checkbox" id="w2-6"><label for="w2-6">اسکرین‌شات + گزارش هفته</label></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="phase" data-phase="2">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <span class="phase-icon" style="background: var(--sky)"></span>
+      <span class="phase-title">فاز ۲ — بک‌اند PHP و MySQL</span>
+      <span class="phase-range">هفته ۳ تا ۵</span>
+      <span class="phase-count" data-phase-count="2">۰/۰</span>
+      <span class="chevron">▼</span>
+    </div>
+
+    <div class="week" data-week="3">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۳</span>
+        <span class="week-title">راه‌اندازی PHP + MySQL + Device Registry</span>
+        <span class="week-status status-todo" data-week-status="3">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w3-1"><label for="w3-1">نصب XAMPP یا Laragon (PHP + MySQL + Apache)</label></div>
+        <div class="item"><input type="checkbox" id="w3-2"><label for="w3-2">ساخت دیتابیس pulse و اجرای schema.sql</label></div>
+        <div class="item"><input type="checkbox" id="w3-3"><label for="w3-3">جداول: users, devices, telemetry, alert_rules, alert_events</label></div>
+        <div class="item"><input type="checkbox" id="w3-4"><label for="w3-4">فایل config.php و includes/db.php (اتصال PDO)</label></div>
+        <div class="item"><input type="checkbox" id="w3-5"><label for="w3-5">includes/response.php (helper برای JSON)</label></div>
+        <div class="item"><input type="checkbox" id="w3-6"><label for="w3-6">api/devices.php — CRUD دستگاه</label></div>
+        <div class="item"><input type="checkbox" id="w3-7"><label for="w3-7">درج ۱۰–۱۵ دستگاه نمونه در MySQL</label></div>
+        <div class="item"><input type="checkbox" id="w3-8"><label for="w3-8">اتصال صفحه دستگاه‌های فرانت به API واقعی</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="4">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۴</span>
+        <span class="week-title">شبیه‌ساز داده + Telemetry API</span>
+        <span class="week-status status-todo" data-week-status="4">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w4-1"><label for="w4-1">simulator/generate.php — اسکریپت CLI برای تولید داده</label></div>
+        <div class="item"><input type="checkbox" id="w4-2"><label for="w4-2">تولید مقادیر منطقی (دما ۱۸–۴۵، رطوبت ۳۰–۸۰، فشار ۱۰۰۰–۱۰۳۰)</label></div>
+        <div class="item"><input type="checkbox" id="w4-3"><label for="w4-3">به‌روزرسانی last_seen و status هنگام هر درج</label></div>
+        <div class="item"><input type="checkbox" id="w4-4"><label for="w4-4">api/telemetry.php — دریافت داده تاریخی و آخرین مقدار</label></div>
+        <div class="item"><input type="checkbox" id="w4-5"><label for="w4-5">api/stats.php — ۴ عدد KPI برای داشبورد</label></div>
+        <div class="item"><input type="checkbox" id="w4-6"><label for="w4-6">اجرای شبیه‌ساز (دستی یا cron هر ۵ ثانیه)</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="5">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۵</span>
+        <span class="week-title">داشبورد زنده + صفحه جزئیات دستگاه</span>
+        <span class="week-status status-todo" data-week-status="5">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w5-1"><label for="w5-1">Polling در فرانت (setInterval هر ۵ ثانیه)</label></div>
+        <div class="item"><input type="checkbox" id="w5-2"><label for="w5-2">به‌روزرسانی زنده نمودار و کارت‌های KPI</label></div>
+        <div class="item"><input type="checkbox" id="w5-3"><label for="w5-3">Route /devices/:id برای صفحه جزئیات</label></div>
+        <div class="item"><input type="checkbox" id="w5-4"><label for="w5-4">نمایش اطلاعات دستگاه و نمودار تاریخچه</label></div>
+        <div class="item"><input type="checkbox" id="w5-5"><label for="w5-5">لیست هشدارهای همان دستگاه</label></div>
+        <div class="item"><input type="checkbox" id="w5-6"><label for="w5-6">دکمه Pause/Resume برای polling</label></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="phase" data-phase="3">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <span class="phase-icon" style="background: var(--violet)"></span>
+      <span class="phase-title">فاز ۳ — هشدار و گزارش</span>
+      <span class="phase-range">هفته ۶ تا ۸</span>
+      <span class="phase-count" data-phase-count="3">۰/۰</span>
+      <span class="chevron">▼</span>
+    </div>
+
+    <div class="week" data-week="6">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۶</span>
+        <span class="week-title">موتور هشدار</span>
+        <span class="week-status status-todo" data-week-status="6">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w6-1"><label for="w6-1">منطق ارزیابی قانون داخل شبیه‌ساز بعد از هر درج</label></div>
+        <div class="item"><input type="checkbox" id="w6-2"><label for="w6-2">cooldown برای جلوگیری از هشدار تکراری</label></div>
+        <div class="item"><input type="checkbox" id="w6-3"><label for="w6-3">ایجاد رکورد در alert_events هنگام نقض قانون</label></div>
+        <div class="item"><input type="checkbox" id="w6-4"><label for="w6-4">api/alerts.php — لیست و resolve</label></div>
+        <div class="item"><input type="checkbox" id="w6-5"><label for="w6-5">نمایش زنده هشدار در داشبورد</label></div>
+        <div class="item"><input type="checkbox" id="w6-6"><label for="w6-6">Toast برای هشدار جدید</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="7">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۷</span>
+        <span class="week-title">صفحه هشدارها و مدیریت قوانین</span>
+        <span class="week-status status-todo" data-week-status="7">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w7-1"><label for="w7-1">api/rules.php — CRUD قوانین هشدار</label></div>
+        <div class="item"><input type="checkbox" id="w7-2"><label for="w7-2">صفحه لیست هشدارها با فیلتر (باز / حل‌شده / همه)</label></div>
+        <div class="item"><input type="checkbox" id="w7-3"><label for="w7-3">دکمه Resolve روی هر هشدار</label></div>
+        <div class="item"><input type="checkbox" id="w7-4"><label for="w7-4">صفحه مدیریت قوانین (افزودن، ویرایش، حذف)</label></div>
+        <div class="item"><input type="checkbox" id="w7-5"><label for="w7-5">فرم ساده ساخت قانون جدید</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="8">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۸</span>
+        <span class="week-title">گزارش‌گیری</span>
+        <span class="week-status status-todo" data-week-status="8">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w8-1"><label for="w8-1">api/reports.php با بازه from / to و device_id</label></div>
+        <div class="item"><input type="checkbox" id="w8-2"><label for="w8-2">تجمیع: میانگین، بیشینه، کمینه، تعداد هشدار، تعداد آفلاین</label></div>
+        <div class="item"><input type="checkbox" id="w8-3"><label for="w8-3">خروجی CSV در فرانت با Blob</label></div>
+        <div class="item"><input type="checkbox" id="w8-4"><label for="w8-4">خروجی PDF با window.print() روی قالب چاپی</label></div>
+        <div class="item"><input type="checkbox" id="w8-5"><label for="w8-5">صفحه گزارش با انتخاب بازه تاریخ و پیش‌نمایش</label></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="phase" data-phase="4">
+    <div class="phase-header" onclick="togglePhase(this)">
+      <span class="phase-icon" style="background: var(--amber)"></span>
+      <span class="phase-title">فاز ۴ — حرفه‌ای‌سازی و تحویل</span>
+      <span class="phase-range">هفته ۹ تا ۱۱</span>
+      <span class="phase-count" data-phase-count="4">۰/۰</span>
+      <span class="chevron">▼</span>
+    </div>
+
+    <div class="week" data-week="9">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۹</span>
+        <span class="week-title">احراز هویت + یکپارچه‌سازی UX</span>
+        <span class="week-status status-todo" data-week-status="9">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w9-1"><label for="w9-1">جدول users با ادمین اولیه (bcrypt)</label></div>
+        <div class="item"><input type="checkbox" id="w9-2"><label for="w9-2">api/auth.php — login, logout, me با PHP Session</label></div>
+        <div class="item"><input type="checkbox" id="w9-3"><label for="w9-3">صفحه لاگین در فرانت</label></div>
+        <div class="item"><input type="checkbox" id="w9-4"><label for="w9-4">Protected Routes و نمایش نام کاربر در تاپ‌بار</label></div>
+        <div class="item"><input type="checkbox" id="w9-5"><label for="w9-5">نقش admin / viewer — محدودیت ساخت قانون</label></div>
+        <div class="item"><input type="checkbox" id="w9-6"><label for="w9-6">جستجوی سراسری دستگاه + Breadcrumb در تاپ‌بار</label></div>
+        <div class="item"><input type="checkbox" id="w9-7"><label for="w9-7">ناوبری کامل سایدبار بین همه صفحات</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="10">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۱۰</span>
+        <span class="week-title">تست، پالایش و رفع باگ</span>
+        <span class="week-status status-todo" data-week-status="10">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w10-1"><label for="w10-1">تست دستی E2E: لاگین → داده → هشدار → گزارش</label></div>
+        <div class="item"><input type="checkbox" id="w10-2"><label for="w10-2">تست edge case: دستگاه بدون داده، بازه خالی</label></div>
+        <div class="item"><input type="checkbox" id="w10-3"><label for="w10-3">Empty State و Loading State (Skeleton)</label></div>
+        <div class="item"><input type="checkbox" id="w10-4"><label for="w10-4">انیمیشن ورود کارت‌ها و یکپارچه‌سازی Toast</label></div>
+        <div class="item"><input type="checkbox" id="w10-5"><label for="w10-5">رفع باگ‌ها + جدول باگ‌ها (شناسه / شدت / وضعیت)</label></div>
+        <div class="item"><input type="checkbox" id="w10-6"><label for="w10-6">پاک‌سازی ESLint و TypeScript strict</label></div>
+      </div>
+    </div>
+
+    <div class="week" data-week="11">
+      <div class="week-header" onclick="toggleWeek(this)">
+        <span class="week-num">هفته ۱۱</span>
+        <span class="week-title">استقرار، مستندسازی و ارائه</span>
+        <span class="week-status status-todo" data-week-status="11">در انتظار</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="week-items">
+        <div class="item"><input type="checkbox" id="w11-1"><label for="w11-1">Deploy فرانت روی Vercel</label></div>
+        <div class="item"><input type="checkbox" id="w11-2"><label for="w11-2">Deploy بک‌اند PHP روی هاست (یا دموی لوکال با XAMPP)</label></div>
+        <div class="item"><input type="checkbox" id="w11-3"><label for="w11-3">schema.sql تمیز + README کامل (نصب، config، اجرای شبیه‌ساز)</label></div>
+        <div class="item"><input type="checkbox" id="w11-4"><label for="w11-4">مستند API همه endpointها</label></div>
+        <div class="item"><input type="checkbox" id="w11-5"><label for="w11-5">بخش صادقانه «محدودیت‌ها»: شبیه‌سازی نرم‌افزاری</label></div>
+        <div class="item"><input type="checkbox" id="w11-6"><label for="w11-6">بخش «توسعه آینده»: جایگزینی شبیه‌ساز با MQTT</label></div>
+        <div class="item"><input type="checkbox" id="w11-7"><label for="w11-7">اسلاید ارائه + دموی ۲–۳ دقیقه</label></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <strong>تغییر دامنه:</strong> پروژه از ۱۶ هفته به ۱۱ هفته فشرده شد. بک‌اند با <strong>PHP خام + MySQL</strong> پیاده‌سازی می‌شود. دستگاه‌ها به‌صورت نرم‌افزاری شبیه‌سازی می‌شوند ولی داده‌ها واقعاً در MySQL ذخیره می‌شوند.<br><br>
+    <strong>در گزارش نهایی بنویس:</strong> «برای تمرکز روی چرخه کامل داده و تحویل در بازه موجود، دستگاه‌های IoT با اسکریپت PHP شبیه‌سازی می‌شوند. اما ثبت‌نام، جریان داده، ارزیابی هشدار و گزارش‌گیری همگی در MySQL اجرا می‌شوند و افزودن دستگاه فیزیکی فقط نیازمند جایگزینی لایه شبیه‌ساز با MQTT است.»<br><br>
+    <strong>قوانین ساده:</strong><br>
+    ۱. هر هفته فقط یک چیز اصلی.<br>
+    ۲. هر هفته یک اسکرین‌شات در پوشه <code>screenshots/week-XX</code>.<br>
+    ۳. گزارش هفتگی ۴ خط: چه کردم / چه نشان می‌دهم / مشکل و راه‌حل / هفته بعد.<br>
+    <br>
+    <span style="color:var(--text-3)">وضعیت شما به‌صورت خودکار در همین مرورگر ذخیره می‌شود.</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'pulse-roadmap-checks-v2';
+  const COLLAPSE_KEY = 'pulse-roadmap-collapse-v2';
+
+  function faNum(n) { return String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function loadChecks() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+  function saveChecks(state) { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  const allCheckboxes = () => document.querySelectorAll('.item input[type="checkbox"]');
+
+  function initChecks() {
+    const state = loadChecks();
+    allCheckboxes().forEach(cb => {
+      if (state[cb.id]) cb.checked = true;
+      cb.addEventListener('change', () => {
+        const s = loadChecks();
+        if (cb.checked) s[cb.id] = true; else delete s[cb.id];
+        saveChecks(s);
+        updateAll();
+      });
+    });
+  }
+
+  function loadCollapse() {
+    try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+  function saveCollapse(state) { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(state)); }
+
+  function applyCollapse() {
+    const state = loadCollapse();
+    document.querySelectorAll('.phase').forEach(p => {
+      if (state['phase-' + p.dataset.phase]) p.classList.add('collapsed');
+    });
+    document.querySelectorAll('.week').forEach(w => {
+      if (state['week-' + w.dataset.week]) w.classList.add('collapsed');
+    });
+  }
+
+  function togglePhase(el) {
+    const phase = el.parentElement;
+    phase.classList.toggle('collapsed');
+    const s = loadCollapse();
+    const id = 'phase-' + phase.dataset.phase;
+    if (phase.classList.contains('collapsed')) s[id] = true; else delete s[id];
+    saveCollapse(s);
+  }
+  function toggleWeek(el) {
+    const week = el.parentElement;
+    week.classList.toggle('collapsed');
+    const s = loadCollapse();
+    const id = 'week-' + week.dataset.week;
+    if (week.classList.contains('collapsed')) s[id] = true; else delete s[id];
+    saveCollapse(s);
+  }
+
+  function expandAll() {
+    document.querySelectorAll('.phase, .week').forEach(e => e.classList.remove('collapsed'));
+    saveCollapse({});
+  }
+  function collapseAll() {
+    document.querySelectorAll('.phase, .week').forEach(e => e.classList.add('collapsed'));
+    const s = {};
+    document.querySelectorAll('.phase').forEach(p => s['phase-' + p.dataset.phase] = true);
+    document.querySelectorAll('.week').forEach(w => s['week-' + w.dataset.week] = true);
+    saveCollapse(s);
+  }
+
+  function resetAll() {
+    if (!confirm('همه تیک‌ها پاک شوند؟')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    allCheckboxes().forEach(cb => cb.checked = false);
+    updateAll();
+    showToast('همه تیک‌ها پاک شد');
+  }
+
+  function updateAll() {
+    document.querySelectorAll('.week').forEach(week => {
+      const cbs = week.querySelectorAll('input[type="checkbox"]');
+      const total = cbs.length;
+      const done = week.querySelectorAll('input[type="checkbox"]:checked').length;
+      const badge = week.querySelector('[data-week-status]');
+      if (badge) {
+        if (done === 0) {
+          badge.textContent = 'در انتظار';
+          badge.className = 'week-status status-todo';
+        } else if (done === total) {
+          badge.textContent = 'کامل ✓';
+          badge.className = 'week-status status-done';
+        } else {
+          badge.textContent = faNum(done) + '/' + faNum(total);
+          badge.className = 'week-status status-progress';
+        }
+      }
+    });
+
+    document.querySelectorAll('.phase').forEach(phase => {
+      const cbs = phase.querySelectorAll('input[type="checkbox"]');
+      const total = cbs.length;
+      const done = phase.querySelectorAll('input[type="checkbox"]:checked').length;
+      const badge = phase.querySelector('[data-phase-count]');
+      if (badge) badge.textContent = faNum(done) + '/' + faNum(total);
+    });
+
+    const all = document.querySelectorAll('.item input[type="checkbox"]');
+    const total = all.length;
+    const done = document.querySelectorAll('.item input[type="checkbox"]:checked').length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('progressPercent').textContent = faNum(pct) + '٪';
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressMini').textContent = faNum(done) + ' / ' + faNum(total);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initChecks();
+    applyCollapse();
+    updateAll();
+  });
+</script>
+</body>
+</html>
