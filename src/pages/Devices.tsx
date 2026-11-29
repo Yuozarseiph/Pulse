@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil, Trash2, Plus, RefreshCw, Save, X } from 'lucide-react'
+import { Pencil, Trash2, Plus, RefreshCw, Save, X, ServerOff } from 'lucide-react'
 import Card from '../components/Card'
 import StatusDot from '../components/StatusDot'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Select, { type SelectOption } from '../components/Select'
 import Button from '../components/Button'
+import Skeleton from '../components/Skeleton'
+import EmptyState from '../components/EmptyState'
 import { api } from '../lib/api'
 import { toast } from '../lib/toast'
 import { useAuth } from '../contexts/AuthContext'
@@ -79,7 +81,7 @@ export default function Devices() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="text-xs text-neutral-500">{loading ? 'در حال بارگذاری...' : `${faNum(devices.length)} دستگاه`}</div>
+        <div className="text-xs text-neutral-500">{loading ? 'در حال دریافت...' : `${faNum(devices.length)} دستگاه`}</div>
         <div className="flex gap-2">
           <Button variant="secondary" icon={<RefreshCw size={12} />} onClick={load}>بروزرسانی</Button>
           {isAdmin && <Button variant="primary" icon={<Plus size={12} />} onClick={openCreate}>دستگاه جدید</Button>}
@@ -93,33 +95,64 @@ export default function Devices() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-neutral-400 border-b border-neutral-800">
-                <th className="text-right py-3 px-4 font-medium">نام</th><th className="text-right py-3 px-4 font-medium">موقعیت</th><th className="text-right py-3 px-4 font-medium">وضعیت</th><th className="text-right py-3 px-4 font-medium">دما</th><th className="text-right py-3 px-4 font-medium">رطوبت</th><th className="text-right py-3 px-4 font-medium">آخرین داده</th><th className="text-left  py-3 px-4 font-medium">عملیات</th>
+                <th className="text-right py-3 px-4 font-medium">نام</th>
+                <th className="text-right py-3 px-4 font-medium">موقعیت</th>
+                <th className="text-right py-3 px-4 font-medium">وضعیت</th>
+                <th className="text-right py-3 px-4 font-medium">دما</th>
+                <th className="text-right py-3 px-4 font-medium">رطوبت</th>
+                <th className="text-right py-3 px-4 font-medium">آخرین داده</th>
+                <th className="text-left  py-3 px-4 font-medium">عملیات</th>
               </tr>
             </thead>
             <tbody>
-              {loading ? <tr><td colSpan={7} className="text-center py-8 text-neutral-500">در حال بارگذاری...</td></tr> :
-                devices.length === 0 ? <tr><td colSpan={7} className="text-center py-8 text-neutral-500">هیچ دستگاهی ثبت نشده</td></tr> :
-                  devices.map((d) => (
-                    <tr key={d.id} className="border-b border-neutral-800/60 hover:bg-neutral-800/40 transition-colors duration-150 group">
-                      <td className="py-3 px-4"><Link to={`/devices/${d.id}`} className="text-neutral-200 font-medium group-hover:text-emerald-400 transition-colors">{d.name}</Link></td>
-                      <td className="py-3 px-4 text-neutral-400">{d.location || '—'}</td>
-                      <td className="py-3 px-4"><StatusDot status={d.status} /></td>
-                      <td className="py-3 px-4 text-neutral-300">{d.currentTemperature !== null ? `${faNum(d.currentTemperature.toFixed(1))}°` : '—'}</td>
-                      <td className="py-3 px-4 text-neutral-300">{d.currentHumidity !== null ? `${faNum(d.currentHumidity)}٪` : '—'}</td>
-                      <td className="py-3 px-4 text-neutral-500 text-xs">{formatLastSeen(d.lastSeen)}</td>
-                      <td className="py-3 px-4 text-left whitespace-nowrap">
-                        <div className="inline-flex gap-1">
-                          <Link to={`/devices/${d.id}`} className="inline-flex items-center justify-center px-2 py-1 text-[11px] text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 rounded-md transition-all duration-150 active:scale-[0.95]">جزئیات</Link>
-                          {isAdmin && (
-                            <>
-                              <Button variant="ghost-sky" size="xs" icon={<Pencil size={12} />} onClick={() => openEdit(d)}>ویرایش</Button>
-                              <Button variant="ghost-red" size="xs" icon={<Trash2 size={12} />} onClick={() => setDeleteTarget(d)}>حذف</Button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+              {loading ? (
+                // حالت اسکلتون (Skeleton)
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} className="border-b border-neutral-800/60">
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-32" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-24" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-12" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-12" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-20" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-24" /></td>
+                  </tr>
+                ))
+              ) : devices.length === 0 ? (
+                // حالت خالی (Empty State)
+                <tr>
+                  <td colSpan={7}>
+                    <EmptyState
+                      icon={ServerOff}
+                      title="هیچ دستگاهی ثبت نشده است"
+                      description="برای شروع پایش، اولین دستگاه خود را به سیستم اضافه کنید."
+                      action={isAdmin ? <Button variant="primary" icon={<Plus size={14} />} onClick={openCreate}>افزودن دستگاه</Button> : undefined}
+                    />
+                  </td>
+                </tr>
+              ) : (
+                devices.map((d) => (
+                  <tr key={d.id} className="border-b border-neutral-800/60 hover:bg-neutral-800/40 transition-colors duration-150 group">
+                    <td className="py-3 px-4"><Link to={`/devices/${d.id}`} className="text-neutral-200 font-medium group-hover:text-emerald-400 transition-colors">{d.name}</Link></td>
+                    <td className="py-3 px-4 text-neutral-400">{d.location || '—'}</td>
+                    <td className="py-3 px-4"><StatusDot status={d.status} /></td>
+                    <td className="py-3 px-4 text-neutral-300">{d.currentTemperature !== null ? `${faNum(d.currentTemperature.toFixed(1))}°` : '—'}</td>
+                    <td className="py-3 px-4 text-neutral-300">{d.currentHumidity !== null ? `${faNum(d.currentHumidity)}٪` : '—'}</td>
+                    <td className="py-3 px-4 text-neutral-500 text-xs">{formatLastSeen(d.lastSeen)}</td>
+                    <td className="py-3 px-4 text-left whitespace-nowrap">
+                      <div className="inline-flex gap-1">
+                        <Link to={`/devices/${d.id}`} className="inline-flex items-center justify-center px-2 py-1 text-[11px] text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 rounded-md transition-all duration-150 active:scale-[0.95]">جزئیات</Link>
+                        {isAdmin && (
+                          <>
+                            <Button variant="ghost-sky" size="xs" icon={<Pencil size={12} />} onClick={() => openEdit(d)}>ویرایش</Button>
+                            <Button variant="ghost-red" size="xs" icon={<Trash2 size={12} />} onClick={() => setDeleteTarget(d)}>حذف</Button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

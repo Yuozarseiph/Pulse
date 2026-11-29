@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Plus, Pencil, Trash2, Save, X } from 'lucide-react'
+import { Plus, Pencil, Trash2, Save, X, ShieldAlert } from 'lucide-react'
 import Card from '../components/Card'
 import Button from '../components/Button'
 import Modal from '../components/Modal'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Select, { type SelectOption } from '../components/Select'
+import Skeleton from '../components/Skeleton'
+import EmptyState from '../components/EmptyState'
 import { api } from '../lib/api'
 import { useAuth } from '../contexts/AuthContext'
 import type { AlertRule, Device } from '../lib/types'
@@ -62,7 +64,7 @@ export default function Rules() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-medium text-neutral-200">قوانین هشدار ({faNum(rules.length)})</h2>
+        <h2 className="text-sm font-medium text-neutral-200">قوانین هشدار ({loading ? '...' : faNum(rules.length)})</h2>
         {isAdmin && <Button variant="primary" icon={<Plus size={14} />} onClick={openCreate}>قانون جدید</Button>}
       </div>
 
@@ -75,23 +77,45 @@ export default function Rules() {
               </tr>
             </thead>
             <tbody>
-              {loading ? <tr><td colSpan={6} className="text-center py-8">در حال بارگذاری...</td></tr> :
-                rules.length === 0 ? <tr><td colSpan={6} className="text-center py-8">قانونی ثبت نشده است</td></tr> :
-                  rules.map((r) => (
-                    <tr key={r.id} className="border-b border-neutral-800/60 hover:bg-neutral-800/40">
-                      <td className="py-3 px-4 text-neutral-200">{r.device_name}</td>
-                      <td className="py-3 px-4 text-neutral-300">{metricOptions.find(m => m.value === r.metric)?.label}</td>
-                      <td className="py-3 px-4 text-neutral-300">{r.operator} {faNum(r.threshold)}</td>
-                      <td className="py-3 px-4"><span className={`px-2 py-0.5 rounded text-xs border ${r.severity === 'critical' ? 'bg-red-500/10 text-red-400 border-red-500/20' : r.severity === 'warning' ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' : 'bg-sky-500/10 text-sky-400 border-sky-500/20'}`}>{severityOptions.find(s => s.value === r.severity)?.label}</span></td>
-                      <td className="py-3 px-4 text-neutral-400">{faNum(r.cooldown_seconds)} ثانیه</td>
-                      {isAdmin && (
-                        <td className="py-3 px-4 text-left">
-                          <Button variant="ghost-sky" size="xs" onClick={() => openEdit(r)}><Pencil size={12} /> ویرایش</Button>
-                          <Button variant="ghost-red" size="xs" onClick={() => setDeleteTarget(r)} className="mr-1"><Trash2 size={12} /> حذف</Button>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} className="border-b border-neutral-800/60">
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-32" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-20" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-5 w-12" /></td>
+                    <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
+                    {isAdmin && <td className="py-3 px-4"><Skeleton className="h-6 w-24" /></td>}
+                  </tr>
+                ))
+              ) : rules.length === 0 ? (
+                <tr>
+                  <td colSpan={isAdmin ? 6 : 5}>
+                    <EmptyState
+                      icon={ShieldAlert}
+                      title="قانونی ثبت نشده است"
+                      description="برای پایش خودکار، اولین قانون هشدار را ایجاد کنید."
+                      action={isAdmin ? <Button variant="primary" icon={<Plus size={14} />} onClick={openCreate}>افزودن قانون</Button> : undefined}
+                    />
+                  </td>
+                </tr>
+              ) : (
+                rules.map((r) => (
+                  <tr key={r.id} className="border-b border-neutral-800/60 hover:bg-neutral-800/40">
+                    <td className="py-3 px-4 text-neutral-200">{r.device_name}</td>
+                    <td className="py-3 px-4 text-neutral-300">{metricOptions.find(m => m.value === r.metric)?.label}</td>
+                    <td className="py-3 px-4 text-neutral-300">{r.operator} {faNum(r.threshold)}</td>
+                    <td className="py-3 px-4"><span className={`px-2 py-0.5 rounded text-xs border ${r.severity === 'critical' ? 'bg-red-500/10 text-red-400 border-red-500/20' : r.severity === 'warning' ? 'bg-orange-500/10 text-orange-400 border-orange-500/20' : 'bg-sky-500/10 text-sky-400 border-sky-500/20'}`}>{severityOptions.find(s => s.value === r.severity)?.label}</span></td>
+                    <td className="py-3 px-4 text-neutral-400">{faNum(r.cooldown_seconds)} ثانیه</td>
+                    {isAdmin && (
+                      <td className="py-3 px-4 text-left">
+                        <Button variant="ghost-sky" size="xs" onClick={() => openEdit(r)}><Pencil size={12} /> ویرایش</Button>
+                        <Button variant="ghost-red" size="xs" onClick={() => setDeleteTarget(r)} className="mr-1"><Trash2 size={12} /> حذف</Button>
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

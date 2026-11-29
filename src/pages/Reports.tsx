@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { FileDown, Printer, Search } from 'lucide-react'
+import { FileDown, Printer, Search, FileText } from 'lucide-react'
 import Card from '../components/Card'
 import Button from '../components/Button'
 import Select from '../components/Select'
 import DatePicker from '../components/DatePicker'
+import EmptyState from '../components/EmptyState'
 import { api } from '../lib/api'
 import type { Device, ReportSummary } from '../lib/types'
 import { faNum } from '../lib/utils'
@@ -18,6 +19,7 @@ export default function Reports() {
   const [devices, setDevices] = useState<Device[]>([])
   const [data, setData] = useState<ReportSummary[]>([])
   const [loading, setLoading] = useState(false)
+  const [hasSearched, setHasSearched] = useState(false)
   const [printedAt, setPrintedAt] = useState('')
 
   useEffect(() => {
@@ -26,6 +28,7 @@ export default function Reports() {
 
   async function fetchReport() {
     setLoading(true)
+    setHasSearched(true)
     try {
       const res = await api.reports.get(from, to, deviceId === 'all' ? undefined : Number(deviceId))
       setData(res)
@@ -41,9 +44,7 @@ export default function Reports() {
     const j = toJalaali(now)
     const timeStr = `${faNum(j.jy)}/${faNum(String(j.jm).padStart(2, '0'))}/${faNum(String(j.jd).padStart(2, '0'))} - ${now.toLocaleTimeString('fa-IR')}`
     setPrintedAt(timeStr)
-    setTimeout(() => {
-      window.print()
-    }, 100)
+    setTimeout(() => { window.print() }, 100)
   }
 
   function exportCSV() {
@@ -97,7 +98,6 @@ export default function Reports() {
           <Select value={deviceId} onChange={setDeviceId} options={deviceOptions} />
         </div>
 
-        {/* تغییر سایز دکمه‌ها به md برای هم‌ترازی با فیلدها */}
         <Button size="md" variant="primary" icon={<Search size={16} />} onClick={fetchReport} loading={loading}>
           دریافت گزارش
         </Button>
@@ -124,19 +124,39 @@ export default function Reports() {
               </tr>
             </thead>
             <tbody>
-              {data.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-8 text-neutral-500 print:text-black">گزارشی برای این بازه یافت نشد</td></tr>
-              ) : data.map((d) => (
-                <tr key={d.device_id} className="border-b border-neutral-800/60 print:border-gray-300">
-                  <td className="py-3 px-4 text-neutral-200 print:text-black">{d.device_name}</td>
-                  <td className="py-3 px-4 text-neutral-400 print:text-black">{faNum(d.telemetry_count)}</td>
-                  <td className="py-3 px-4 text-emerald-400 print:text-black">{d.avg_temp ? `${faNum(d.avg_temp)}°C` : '—'}</td>
-                  <td className="py-3 px-4 text-red-400 print:text-black">{d.max_temp ? `${faNum(d.max_temp)}°C` : '—'}</td>
-                  <td className="py-3 px-4 text-sky-400 print:text-black">{d.min_temp ? `${faNum(d.min_temp)}°C` : '—'}</td>
-                  <td className="py-3 px-4 text-neutral-300 print:text-black">{d.avg_hum ? `${faNum(d.avg_hum)}٪` : '—'}</td>
-                  <td className="py-3 px-4 text-orange-400 print:text-black">{faNum(d.alerts_count)}</td>
+              {!hasSearched ? (
+                <tr>
+                  <td colSpan={7}>
+                    <EmptyState
+                      icon={FileText}
+                      title="آماده تولید گزارش"
+                      description="بازه تاریخ و دستگاه مورد نظر را انتخاب کنید و دکمه دریافت گزارش را بزنید."
+                    />
+                  </td>
                 </tr>
-              ))}
+              ) : data.length === 0 ? (
+                <tr>
+                  <td colSpan={7}>
+                    <EmptyState
+                      icon={FileText}
+                      title="گزارشی یافت نشد"
+                      description="برای بازه زمانی انتخاب شده، هیچ داده‌ای ثبت نشده است. بازه دیگری را امتحان کنید."
+                    />
+                  </td>
+                </tr>
+              ) : (
+                data.map((d) => (
+                  <tr key={d.device_id} className="border-b border-neutral-800/60 print:border-gray-300">
+                    <td className="py-3 px-4 text-neutral-200 print:text-black">{d.device_name}</td>
+                    <td className="py-3 px-4 text-neutral-400 print:text-black">{faNum(d.telemetry_count)}</td>
+                    <td className="py-3 px-4 text-emerald-400 print:text-black">{d.avg_temp ? `${faNum(d.avg_temp)}°C` : '—'}</td>
+                    <td className="py-3 px-4 text-red-400 print:text-black">{d.max_temp ? `${faNum(d.max_temp)}°C` : '—'}</td>
+                    <td className="py-3 px-4 text-sky-400 print:text-black">{d.min_temp ? `${faNum(d.min_temp)}°C` : '—'}</td>
+                    <td className="py-3 px-4 text-neutral-300 print:text-black">{d.avg_hum ? `${faNum(d.avg_hum)}٪` : '—'}</td>
+                    <td className="py-3 px-4 text-orange-400 print:text-black">{faNum(d.alerts_count)}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

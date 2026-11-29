@@ -1,13 +1,13 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { ArrowRight, Pause, Play, RefreshCw, Thermometer, Droplets, MapPin, Clock } from 'lucide-react'
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-} from 'recharts'
+import { ArrowRight, Pause, Play, RefreshCw, Thermometer, Droplets, MapPin, Clock, Activity, BellOff } from 'lucide-react'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
 import Card from '../components/Card'
 import Badge from '../components/Badge'
 import StatusDot from '../components/StatusDot'
 import Button from '../components/Button'
+import Skeleton from '../components/Skeleton'
+import EmptyState from '../components/EmptyState'
 import { api } from '../lib/api'
 import type { Device, TelemetryRecord, Alert } from '../lib/types'
 import { faNum } from '../lib/utils'
@@ -34,15 +34,12 @@ export default function DeviceDetail() {
       const [devs, tel, alrts] = await Promise.all([
         api.devices.list(),
         api.telemetry.list(deviceId, 50),
-        api.alerts.list(), // گرفتن همه هشدارهای باز
+        api.alerts.list(),
       ])
       const found = devs.find((d) => d.id === deviceId)
       if (found) setDevice(found)
       setTelemetry(tel)
-
-      // فیلتر کردن هشدارهای مربوط به همین دستگاه
       setDeviceAlerts(alrts.filter(a => a.deviceId === deviceId))
-
     } catch (e) {
       console.error(e)
     } finally {
@@ -58,8 +55,39 @@ export default function DeviceDetail() {
     return () => clearInterval(interval)
   }, [paused, loadData])
 
+  // حالت لودینگ ساختاری (Skeleton)
   if (loading) {
-    return <div className="text-center py-20 text-neutral-500">در حال بارگذاری اطلاعات دستگاه...</div>
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Skeleton className="w-8 h-8 rounded-md" />
+            <div className="space-y-2">
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </div>
+          <Skeleton className="h-8 w-32 rounded-md" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i} className="p-4 flex items-center gap-4">
+              <Skeleton className="w-10 h-10 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-16" />
+                <Skeleton className="h-6 w-24" />
+              </div>
+            </Card>
+          ))}
+        </div>
+        <Card className="p-4 h-72">
+          <Skeleton className="w-full h-full opacity-30" />
+        </Card>
+        <Card className="p-4 h-32">
+          <Skeleton className="w-full h-full opacity-30" />
+        </Card>
+      </div>
+    )
   }
 
   if (!device) {
@@ -79,13 +107,10 @@ export default function DeviceDetail() {
 
   return (
     <div className="space-y-4">
-      {/* هدر صفحه و دکمه بازگشت */}
+      {/* هدر صفحه */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-3">
-          <Link
-            to="/devices"
-            className="p-1.5 text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 rounded-md transition-colors"
-          >
+          <Link to="/devices" className="p-1.5 text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 rounded-md transition-colors">
             <ArrowRight size={18} />
           </Link>
           <div>
@@ -101,20 +126,14 @@ export default function DeviceDetail() {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="secondary" icon={<RefreshCw size={14} />} onClick={loadData}>
-            بروزرسانی
-          </Button>
-          <Button
-            variant={paused ? 'primary' : 'secondary'}
-            icon={paused ? <Play size={14} /> : <Pause size={14} />}
-            onClick={() => setPaused((p) => !p)}
-          >
+          <Button variant="secondary" icon={<RefreshCw size={14} />} onClick={loadData}>بروزرسانی</Button>
+          <Button variant={paused ? 'primary' : 'secondary'} icon={paused ? <Play size={14} /> : <Pause size={14} />} onClick={() => setPaused((p) => !p)}>
             {paused ? 'ادامه پایش' : 'توقف پایش'}
           </Button>
         </div>
       </div>
 
-      {/* کارت‌های خلاصه دستگاه */}
+      {/* کارت‌های خلاصه */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="p-4 flex items-center gap-4">
           <div className="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
@@ -151,7 +170,7 @@ export default function DeviceDetail() {
         </Card>
       </div>
 
-      {/* نمودار اختصاصی دستگاه */}
+      {/* نمودار */}
       <Card className="p-4">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-medium">تاریخچه اخیر (۵۰ رکورد آخر)</h2>
@@ -159,9 +178,7 @@ export default function DeviceDetail() {
         </div>
         <div dir="ltr" className="h-72">
           {chartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-neutral-500 text-sm">
-              هنوز داده‌ای برای این دستگاه ثبت نشده
-            </div>
+            <EmptyState icon={Activity} title="داده‌ای ثبت نشده" description="برای این دستگاه هنوز داده‌ای در سیستم وجود ندارد." />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -169,10 +186,7 @@ export default function DeviceDetail() {
                 <XAxis dataKey="time" stroke="#737373" tick={{ fontSize: 11 }} minTickGap={20} />
                 <YAxis yAxisId="left" stroke="#737373" tick={{ fontSize: 11 }} />
                 <YAxis yAxisId="right" orientation="right" stroke="#737373" tick={{ fontSize: 11 }} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#171717', border: '1px solid #262626', borderRadius: 4, fontSize: 12 }}
-                  labelStyle={{ color: '#a3a3a3' }}
-                />
+                <Tooltip contentStyle={{ backgroundColor: '#171717', border: '1px solid #262626', borderRadius: 4, fontSize: 12 }} labelStyle={{ color: '#a3a3a3' }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Line yAxisId="left" type="monotone" dataKey="temperature" name="دما (°C)" stroke="#34d399" strokeWidth={2} dot={false} />
                 <Line yAxisId="right" type="monotone" dataKey="humidity" name="رطوبت (%)" stroke="#38bdf8" strokeWidth={2} dot={false} />
@@ -182,14 +196,14 @@ export default function DeviceDetail() {
         </div>
       </Card>
 
-      {/* هشدارهای اختصاصی دستگاه */}
+      {/* هشدارها */}
       <Card>
         <div className="p-4 border-b border-neutral-800">
           <h2 className="text-sm font-medium">هشدارهای این دستگاه</h2>
         </div>
         <div className="divide-y divide-neutral-800">
           {deviceAlerts.length === 0 ? (
-            <div className="p-6 text-center text-neutral-500 text-sm">هیچ هشداری برای این دستگاه ثبت نشده است.</div>
+            <EmptyState icon={BellOff} title="هشداری وجود ندارد" description="هیچ هشدار فعالی برای این دستگاه ثبت نشده است." />
           ) : (
             deviceAlerts.map((a) => (
               <div key={a.id} className="p-3 flex items-start gap-3 hover:bg-neutral-800/30 transition-colors">
