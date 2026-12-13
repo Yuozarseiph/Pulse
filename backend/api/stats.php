@@ -7,8 +7,12 @@ set_cors();
 $pdo = db();
 
 try {
-  $active  = (int)$pdo->query("SELECT COUNT(*) FROM devices WHERE status = 'online'")->fetchColumn();
-  $offline = (int)$pdo->query("SELECT COUNT(*) FROM devices WHERE status = 'offline'")->fetchColumn();
+  $counts = $pdo->query("SELECT
+      COUNT(CASE WHEN status IN ('online', 'warning', 'error') THEN 1 END) AS active,
+      COUNT(CASE WHEN status = 'offline' THEN 1 END) AS offline
+    FROM devices")->fetch();
+  $active  = (int)$counts['active'];
+  $offline = (int)$counts['offline'];
   $alerts  = (int)$pdo->query("SELECT COUNT(*) FROM alert_events WHERE resolved = 0")->fetchColumn();
   $rate5m  = (int)$pdo->query("SELECT COUNT(*) FROM telemetry WHERE recorded_at >= NOW() - INTERVAL 5 MINUTE")->fetchColumn();
   $rate    = (int) round($rate5m / 5);

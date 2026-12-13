@@ -29,57 +29,86 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [paused, setPaused] = useState(false)
 
-  const lastAlertIdRef = useRef<number>(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const lastAlertIdRef = useRef<number | null>(null)
+  const inFlightRef = useRef(false)
+  const mountedRef = useRef(false)
 
-  const loadAll = useCallback(async () => {
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+
+  const loadAll = useCallback(async (manual = false) => {
+    if (inFlightRef.current) return
+    inFlightRef.current = true
+    setRefreshing(true)
     try {
-      const [devs, st, tel, alrts] = await Promise.all([
+      const [devs, st, tel, alrts] = await Promise.allSettled([
         api.devices.list(),
         api.stats(),
         api.telemetry.list(),
         api.alerts.list(false),
       ])
 
-      setDevices(devs)
-      setStats(st)
-      setTelemetry(tel)
+      if (!mountedRef.current) return
+      if (devs.status !== 'fulfilled' || st.status !== 'fulfilled' ||
+          tel.status !== 'fulfilled' || alrts.status !== 'fulfilled') {
+        throw new Error('Dashboard refresh failed')
+      }
+      setDevices(devs.value)
+      setStats(st.value)
+      setTelemetry(tel.value)
 
-      const sortedAlerts = [...alrts].sort((a, b) => b.id - a.id)
+      const sortedAlerts = [...alrts.value].sort((a, b) => b.id - a.id)
       setRecentAlerts(sortedAlerts.slice(0, 5))
 
-      if (sortedAlerts.length > 0) {
-        const maxId = sortedAlerts[0].id
-        if (lastAlertIdRef.current !== 0 && maxId > lastAlertIdRef.current) {
-          toast(`هشدار جدید: ${sortedAlerts[0].message}`, 'error')
-        }
-        lastAlertIdRef.current = maxId
+      const maxId = Number(sortedAlerts[0]?.id ?? 0)
+      const previousId = lastAlertIdRef.current
+      if (previousId !== null && maxId > previousId && sortedAlerts[0]) {
+        toast(`هشدار جدید: ${sortedAlerts[0].message}`, 'error')
       }
+      lastAlertIdRef.current = Math.max(previousId ?? 0, maxId)
+      setLastUpdated(new Date())
+      setLoadError(false)
+      if (manual) toast('داده‌ها به‌روز شد', 'success')
     } catch (e) {
-      console.error(e)
+      if (mountedRef.current) {
+        setLoadError(true)
+        if (manual) toast('خطا در به‌روزرسانی داده‌ها', 'error')
+        console.error(e)
+      }
     } finally {
-      setLoading(false)
+      inFlightRef.current = false
+      if (mountedRef.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [])
 
-  useEffect(() => { loadAll() }, [loadAll])
-
   useEffect(() => {
     if (paused) return
-    const interval = setInterval(loadAll, 5000)
+    void loadAll()
+    const interval = setInterval(() => { void loadAll() }, 5000)
     return () => clearInterval(interval)
   }, [paused, loadAll])
 
   function manualRefresh() {
-    loadAll()
-    toast('داده‌ها بروز شد', 'success')
+    void loadAll(true)
   }
 
   const kpis = [
-    { label: 'دستگاه‌های فعال', value: faNum(stats?.active ?? 0), icon: Cpu, color: 'text-emerald-400' },
+    { label: 'دستگاه‌های متصل', value: faNum(stats?.active ?? 0), icon: Cpu, color: 'text-emerald-400' },
     { label: 'آفلاین', value: faNum(stats?.offline ?? 0), icon: WifiOff, color: 'text-neutral-400' },
     { label: 'هشدارهای باز', value: faNum(stats?.open_alerts ?? 0), icon: Bell, color: 'text-red-400' },
-    { label: 'نرخ پیام', value: faNum(stats?.message_rate ?? 0), icon: Activity, color: 'text-sky-400' },
+    { label: 'پیام در دقیقه', value: faNum(stats?.message_rate ?? 0), icon: Activity, color: 'text-sky-400' },
   ]
+
+  const statusPriority: Record<Device['status'], number> = { error: 0, warning: 1, offline: 2, online: 3 }
+  const priorityDevices = [...devices].sort((a, b) => statusPriority[a.status] - statusPriority[b.status] || a.id - b.id)
 
   const chartData = telemetry.map((t) => ({
     time: formatTime(t.recorded_at),
@@ -92,7 +121,7 @@ export default function Dashboard() {
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-medium text-neutral-200">داشبورد زنده</h2>
-          {!paused && !loading && (
+          {!paused && !loading && !loadError && lastUpdated && (
             <span className="inline-flex items-center gap-1.5 text-[11px] text-emerald-400">
               <span className="relative inline-flex w-1.5 h-1.5 rounded-full bg-emerald-500">
                 <span className="absolute inset-0 rounded-full bg-emerald-500 animate-[softPulse_1.4s_ease-in-out_infinite]" />
@@ -101,14 +130,23 @@ export default function Dashboard() {
             </span>
           )}
         </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" size="xs" icon={<RefreshCw size={12} />} onClick={manualRefresh}>بروزرسانی</Button>
+        <div className="flex items-center gap-2 flex-wrap">
+          {lastUpdated && <span className="text-[11px] text-neutral-500">آخرین دریافت: {lastUpdated.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</span>}
+          {paused && <span className="text-[11px] text-neutral-400">متوقف</span>}
+          <Button variant="secondary" size="xs" loading={refreshing} icon={<RefreshCw size={12} />} onClick={manualRefresh}>به‌روزرسانی</Button>
           <Button variant={paused ? 'primary' : 'secondary'} size="xs" icon={paused ? <Play size={12} /> : <Pause size={12} />} onClick={() => setPaused((p) => !p)}>
             {paused ? 'ادامه' : 'توقف'}
           </Button>
         </div>
       </div>
 
+      {loadError && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-orange-500/30 bg-orange-500/5 p-3 text-xs text-orange-300">
+          <span>{lastUpdated ? 'دریافت اطلاعات ناموفق بود. آخرین داده‌های دریافت‌شده نمایش داده می‌شوند.' : 'دریافت اطلاعات ناموفق بود. اتصال به سرور را بررسی کنید.'}</span>
+          <Button size="xs" loading={refreshing} onClick={manualRefresh}>تلاش مجدد</Button>
+        </div>
+      )}
+      {(loading || stats !== null) && <>
       {/* کارت‌های KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {loading ? (
@@ -160,8 +198,8 @@ export default function Dashboard() {
                 <YAxis yAxisId="right" orientation="right" stroke="#737373" tick={{ fontSize: 11 }} />
                 <Tooltip contentStyle={{ backgroundColor: '#171717', border: '1px solid #262626', borderRadius: 4, fontSize: 12 }} labelStyle={{ color: '#a3a3a3' }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Line yAxisId="left" type="monotone" dataKey="temperature" name="دما (°C)" stroke="#34d399" strokeWidth={2} dot={false} />
-                <Line yAxisId="right" type="monotone" dataKey="humidity" name="رطوبت (%)" stroke="#38bdf8" strokeWidth={2} dot={false} />
+                <Line yAxisId="left" type="monotone" dataKey="temperature" name="دما (°C)" stroke="#34d399" strokeWidth={2} dot={false} isAnimationActive={false} />
+                <Line yAxisId="right" type="monotone" dataKey="humidity" name="رطوبت (%)" stroke="#38bdf8" strokeWidth={2} dot={false} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -189,8 +227,8 @@ export default function Dashboard() {
             ) : devices.length === 0 ? (
               <EmptyState icon={Cpu} title="دستگاهی یافت نشد" description="دستگاه جدیدی ثبت نشده است." />
             ) : (
-              devices.slice(0, 5).map((d) => (
-                <div key={d.id} className="p-3 flex items-center justify-between gap-3 transition-colors duration-150 hover:bg-neutral-800/30">
+              priorityDevices.slice(0, 5).map((d) => (
+                <Link to={`/devices/${d.id}`} key={d.id} className="p-3 flex items-center justify-between gap-3 transition-colors duration-150 hover:bg-neutral-800/30 focus-visible:outline focus-visible:outline-1 focus-visible:outline-emerald-500">
                   <div className="min-w-0">
                     <div className="text-sm text-neutral-200 truncate">{d.name}</div>
                     <div className="text-xs text-neutral-500 mt-0.5">
@@ -201,7 +239,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   <StatusDot status={d.status} />
-                </div>
+                </Link>
               ))
             )}
           </div>
@@ -244,6 +282,7 @@ export default function Dashboard() {
           </div>
         </Card>
       </div>
+      </>}
     </div>
   )
 }
